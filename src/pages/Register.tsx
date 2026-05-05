@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { trpc } from '@/providers/trpc'
 import { Eye, EyeOff, Phone, Lock, User, Shield, TrendingUp, BookOpen, CircleDollarSign } from 'lucide-react'
 
 export default function Register() {
@@ -13,39 +14,23 @@ export default function Register() {
   const [showPw, setShowPw] = useState(false)
   const [agreed, setAgreed] = useState(false)
 
+  const registerMutation = trpc.user.register.useMutation({
+    onSuccess: (data) => {
+      // 注册成功直接登录
+      login(data.phone, password)
+      navigate('/index')
+    },
+    onError: (err) => {
+      alert(err.message)
+    },
+  })
+
   const handleRegister = () => {
     if (!phone || !password || !name) { alert('请填写完整信息'); return }
     if (password !== confirmPw) { alert('两次密码不一致'); return }
     if (password.length < 6) { alert('密码至少6位'); return }
     if (!agreed) { alert('请同意服务协议'); return }
-    const regTime = new Date().toISOString()
-    // 保存注册信息（兼容旧格式）
-    localStorage.setItem('reg_' + phone, JSON.stringify({ name, password, regTime }))
-    // 写入统一用户数据库
-    const userId = 'U' + Date.now().toString().slice(-5)
-    const dbRecord = {
-      id: userId,
-      name,
-      phone,
-      password,
-      balance: 0,
-      holdValue: 0,
-      frozen: 0,
-      totalProfit: 0,
-      todayProfit: 0,
-      points: 0,
-      isRealName: false,
-      isBankBound: false,
-      realNameSubmitted: false,
-      regTime,
-      lastLoginTime: regTime,
-    }
-    const existingDB = JSON.parse(localStorage.getItem('hkex_users_db') || '{}')
-    existingDB[phone] = dbRecord
-    localStorage.setItem('hkex_users_db', JSON.stringify(existingDB))
-    if (login(phone, password)) {
-      navigate('/index')
-    }
+    registerMutation.mutate({ name, phone, password })
   }
 
   const features = [

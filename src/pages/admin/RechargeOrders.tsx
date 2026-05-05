@@ -1,9 +1,16 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle, XCircle, Image, FileText } from 'lucide-react'
-import { getRechargeRecords } from '../../utils/userData'
+import { trpc } from '@/providers/trpc'
 import { rejectReasons } from '../../data/stockData'
-import type { RechargeRecord } from '../../utils/userData'
+
+interface RechargeRecord {
+  id: number
+  amount: number
+  method: string
+  status: string
+  time: string
+}
 
 export default function AdminRecharge() {
   const navigate = useNavigate()
@@ -12,43 +19,50 @@ export default function AdminRecharge() {
   const [showReject, setShowReject] = useState(false)
   const [records, setRecords] = useState<RechargeRecord[]>([])
 
+  const recordsQuery = trpc.finance.getAllRecharges.useQuery()
+  const approveMutation = trpc.finance.approveRecharge.useMutation()
+
   useEffect(() => {
-    setRecords(getRechargeRecords())
-  }, [])
+    if (recordsQuery.data) {
+      setRecords(recordsQuery.data.map((r: any) => ({
+        id: r.id,
+        amount: Number(r.amount),
+        method: r.method,
+        status: r.status === 'pending' ? '审核中' : r.status === 'approved' ? '已到账' : '已驳回',
+        time: r.createdAt ? new Date(r.createdAt).toLocaleString() : '-',
+      })))
+    }
+  }, [recordsQuery.data])
+
+  // 定时刷新
+  useEffect(() => {
+    const timer = setInterval(() => recordsQuery.refetch(), 5000)
+    return () => clearInterval(timer)
+  }, [recordsQuery])
 
   const pendingOrders = records.filter(r => r.status === '审核中')
   const completedOrders = records.filter(r => r.status !== '审核中')
 
   const handleApprove = (id: number) => {
-    const record = records.find(r => r.id === id)
-    const updated = records.map(r => r.id === id ? { ...r, status: '已到账' } : r)
-    localStorage.setItem('user_recharge_records', JSON.stringify(updated))
-    setRecords(getRechargeRecords())
-    // 给用户加余额（从统一数据库中找）
-    if (record) {
-      const db = JSON.parse(localStorage.getItem('hkex_users_db') || '{}')
-      const userPhone = (record as any).userPhone
-      if (userPhone && db[userPhone]) {
-        db[userPhone].balance = (db[userPhone].balance || 0) + record.amount
-        localStorage.setItem('hkex_users_db', JSON.stringify(db))
-      }
-      // 同时更新当前登录用户
-      const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
-      if (userPhone && userData.phone === userPhone) {
-        userData.balance = (userData.balance || 0) + record.amount
-        localStorage.setItem('user_data', JSON.stringify(userData))
-      }
-    }
-    alert('已通过，已为用户充值')
+    approveMutation.mutate({ id, approved: true }, {
+      onSuccess: () => {
+        recordsQuery.refetch()
+        alert('已通过，已为用户充值')
+      },
+      onError: (err) => alert(err.message),
+    })
   }
 
   const handleReject = (id: number) => {
     if (!rejectReason) { alert('请选择驳回原因'); return }
-    const updated = records.map(r => r.id === id ? { ...r, status: '已驳回' } : r)
-    localStorage.setItem('user_recharge_records', JSON.stringify(updated))
-    setRecords(getRechargeRecords())
-    setShowReject(false)
-    alert('已驳回: ' + rejectReason)
+    approveMutation.mutate({ id, approved: false, rejectReason }, {
+      onSuccess: () => {
+        setShowReject(false)
+        recordsQuery.refetch()
+        alert('已驳回: ' + rejectReason)
+      },
+      onError: (err) => alert(err.message),
+    })
   }
 
   return (

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { trpc } from '@/providers/trpc'
 import { ArrowLeft, Plus, Building2, CreditCard, Trash2, MapPin } from 'lucide-react'
 import { getBankCards, saveBankCard, removeBankCard } from '../../utils/userData'
 import type { BankCard } from '../../utils/userData'
@@ -12,6 +13,8 @@ export default function Bank() {
   const [newCardNo, setNewCardNo] = useState('')
   const [newBranch, setNewBranch] = useState('')
   const [newPhone, setNewPhone] = useState('')
+
+  const addBankCard = trpc.user.addBankCard.useMutation()
 
   useEffect(() => {
     setCards(getBankCards())
@@ -31,27 +34,52 @@ export default function Bank() {
   const handleAddCard = () => {
     if (!newBank || !newCardNo) { alert('请填写完整信息'); return }
     const formattedNo = newCardNo.length > 4 ? '**** **** **** ' + newCardNo.slice(-4) : newCardNo
-    saveBankCard({
-      bank: newBank,
-      cardNo: formattedNo,
-      branch: newBranch,
-      phone: newPhone,
-      isDefault: cards.length === 0,
-    })
-    setCards(getBankCards())
-    setShowAdd(false)
-    setNewBank('')
-    setNewCardNo('')
-    setNewBranch('')
-    setNewPhone('')
     
-    // 添加通知到客服pending列表
-    const pending = JSON.parse(localStorage.getItem('cs_pending_notifications') || '[]')
-    pending.push(`绑定银行卡：${newBank} ${formattedNo}${newBranch ? ' 开户行：' + newBranch : ''}`)
-    localStorage.setItem('cs_pending_notifications', JSON.stringify(pending))
+    const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
+    const userId = Number(userData.id)
     
-    alert('银行卡绑定成功，请前往客服对话确认')
-    navigate('/service')
+    if (userId && userId > 0) {
+      addBankCard.mutate({
+        userId,
+        bank: newBank,
+        cardNo: formattedNo,
+        branch: newBranch,
+        phone: newPhone,
+      }, {
+        onSuccess: () => {
+          saveBankCard({
+            bank: newBank,
+            cardNo: formattedNo,
+            branch: newBranch,
+            phone: newPhone,
+            isDefault: cards.length === 0,
+          })
+          setCards(getBankCards())
+          setShowAdd(false)
+          setNewBank('')
+          setNewCardNo('')
+          setNewBranch('')
+          setNewPhone('')
+          alert('银行卡绑定成功')
+        },
+        onError: (err) => alert(err.message),
+      })
+    } else {
+      saveBankCard({
+        bank: newBank,
+        cardNo: formattedNo,
+        branch: newBranch,
+        phone: newPhone,
+        isDefault: cards.length === 0,
+      })
+      setCards(getBankCards())
+      setShowAdd(false)
+      setNewBank('')
+      setNewCardNo('')
+      setNewBranch('')
+      setNewPhone('')
+      alert('银行卡绑定成功')
+    }
   }
 
   return (

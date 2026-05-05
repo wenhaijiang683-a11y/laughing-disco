@@ -1,17 +1,20 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import { trpc } from '@/providers/trpc'
 import { ArrowLeft, Clock, Building2, Plus } from 'lucide-react'
-import { getWithdrawRecords, saveWithdrawRecord, getBankCards, syncCurrentUserToDB } from '../../utils/userData'
+import { getWithdrawRecords, saveWithdrawRecord, getBankCards } from '../../utils/userData'
 import type { WithdrawRecord, BankCard } from '../../utils/userData'
 
 export default function Withdraw() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, updateUser } = useAuth()
   const [amount, setAmount] = useState('')
   const [card, setCard] = useState(0)
   const [records, setRecords] = useState<WithdrawRecord[]>([])
   const [cards, setCards] = useState<BankCard[]>([])
+
+  const createWithdraw = trpc.finance.createWithdraw.useMutation()
 
   useEffect(() => {
     setRecords(getWithdrawRecords())
@@ -31,31 +34,41 @@ export default function Withdraw() {
     if (cards.length === 0) { alert('请先绑定银行卡'); navigate('/user/bank'); return }
     
     const selectedCard = cards[card] || cards[0]
-    saveWithdrawRecord({
-      amount: numAmount,
-      bank: selectedCard.bank + ' ' + selectedCard.cardNo,
-      status: '审核中',
-      time: new Date().toLocaleString(),
-      userPhone: user?.phone,
-    })
     
-    // 扣除余额
-    const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
-    userData.balance = (userData.balance || 0) - numAmount
-    localStorage.setItem('user_data', JSON.stringify(userData))
-    // 同步到统一数据库
-    syncCurrentUserToDB()
-    
-    setRecords(getWithdrawRecords())
-    
-    // 添加通知到客服pending列表
-    const pending = JSON.parse(localStorage.getItem('cs_pending_notifications') || '[]')
-    pending.push(`申请提现 ¥${numAmount.toLocaleString()}，银行卡：${selectedCard.bank} ${selectedCard.cardNo}`)
-    localStorage.setItem('cs_pending_notifications', JSON.stringify(pending))
-    
-    alert('提现申请已提交，请前往客服对话确认')
-    setAmount('')
-    navigate('/service')
+    if (user?.id) {
+      createWithdraw.mutate({
+        userId: Number(user.id),
+        amount: numAmount,
+        bank: selectedCard.bank + ' ' + selectedCard.cardNo,
+      }, {
+        onSuccess: () => {
+          updateUser({ balance: (user?.balance || 0) - numAmount })
+          saveWithdrawRecord({
+            amount: numAmount,
+            bank: selectedCard.bank + ' ' + selectedCard.cardNo,
+            status: '审核中',
+            time: new Date().toLocaleString(),
+            userPhone: user?.phone,
+          })
+          setRecords(getWithdrawRecords())
+          alert('提现申请已提交')
+          setAmount('')
+        },
+        onError: (err) => alert(err.message),
+      })
+    } else {
+      updateUser({ balance: (user?.balance || 0) - numAmount })
+      saveWithdrawRecord({
+        amount: numAmount,
+        bank: selectedCard.bank + ' ' + selectedCard.cardNo,
+        status: '审核中',
+        time: new Date().toLocaleString(),
+        userPhone: user?.phone,
+      })
+      setRecords(getWithdrawRecords())
+      alert('提现申请已提交')
+      setAmount('')
+    }
   }
 
   return (

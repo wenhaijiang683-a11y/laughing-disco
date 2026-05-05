@@ -1,89 +1,72 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle, XCircle, FileText } from 'lucide-react'
-import { getAllUsers } from '../../utils/userData'
+import { trpc } from '@/providers/trpc'
 import { rejectReasons } from '../../data/stockData'
 
 interface AuthItem {
-  id: string
+  id: number
   name: string
   phone: string
   realName: string
   idCard: string
   submitTime: string
-  status: 'pending' | 'approved' | 'rejected'
+  status: string
 }
 
 export default function AdminAuthReview() {
   const navigate = useNavigate()
   const [tab, setTab] = useState('pending')
-  const [showReject, setShowReject] = useState<string | null>(null)
+  const [showReject, setShowReject] = useState<number | null>(null)
   const [rejectReason, setRejectReason] = useState('')
   const [authData, setAuthData] = useState<AuthItem[]>([])
 
+  const subsQuery = trpc.admin.getAuthSubmissions.useQuery()
+  const approveMutation = trpc.admin.approveAuth.useMutation()
+
   useEffect(() => {
-    // 从localStorage读取实名认证数据
-    const users = getAllUsers()
-    const items: AuthItem[] = []
-    // 检查是否有实名认证提交
-    const authSubmitted = localStorage.getItem('auth_submitted')
-    if (authSubmitted) {
-      try {
-        const auth = JSON.parse(authSubmitted)
-        items.push({
-          id: auth.userId || 'U00001',
-          name: auth.name || '未知用户',
-          phone: auth.phone || '-',
-          realName: auth.realName || '-',
-          idCard: auth.idCard ? auth.idCard.replace(/(\d{4})\d{10}(\d{4})/, '$1**********$2') : '-',
-          submitTime: auth.submitTime || '-',
-          status: auth.status || 'pending',
-        })
-      } catch { /* ignore */ }
+    if (subsQuery.data) {
+      setAuthData(subsQuery.data.map((s: any) => ({
+        id: s.id,
+        name: s.name || '未知用户',
+        phone: s.phone || '-',
+        realName: s.realName || '-',
+        idCard: s.idCard ? s.idCard.replace(/(\d{4})\d{10}(\d{4})/, '$1**********$2') : '-',
+        submitTime: s.submitTime || '-',
+        status: s.status === 'pending' ? 'pending' : s.status === 'approved' ? 'approved' : 'rejected',
+      })))
     }
-    // 已认证的用户
-    users.filter(u => u.isRealName).forEach(u => {
-      items.push({
-        id: u.id,
-        name: u.name,
-        phone: u.phone,
-        realName: u.realName || u.name,
-        idCard: u.idCard ? u.idCard.replace(/(\d{4})\d{10}(\d{4})/, '$1**********$2') : '-',
-        submitTime: u.regTime,
-        status: 'approved',
-      })
-    })
-    setAuthData(items)
-  }, [])
+  }, [subsQuery.data])
+
+  // 定时刷新
+  useEffect(() => {
+    const timer = setInterval(() => subsQuery.refetch(), 5000)
+    return () => clearInterval(timer)
+  }, [subsQuery])
 
   const pendingData = authData.filter(d => d.status === 'pending')
   const approvedData = authData.filter(d => d.status === 'approved' || d.status === 'rejected')
 
-  const handleApprove = (id: string, phone?: string) => {
-    // 更新用户认证状态 - 先从统一数据库找
-    const db = JSON.parse(localStorage.getItem('hkex_users_db') || '{}')
-    const targetPhone = phone || id // 兼容
-    if (db[targetPhone]) {
-      db[targetPhone].isRealName = true
-      localStorage.setItem('hkex_users_db', JSON.stringify(db))
-    }
-    // 同时更新当前登录用户（如果匹配）
-    const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
-    if (userData.phone === targetPhone || !targetPhone.startsWith('U')) {
-      userData.isRealName = true
-      localStorage.setItem('user_data', JSON.stringify(userData))
-    }
-    localStorage.removeItem('auth_submitted')
-    setAuthData(prev => prev.map(d => d.id === id ? { ...d, status: 'approved' as const } : d))
-    alert('审核通过！')
+  const handleApprove = (id: number) => {
+    approveMutation.mutate({ id, approved: true }, {
+      onSuccess: () => {
+        subsQuery.refetch()
+        alert('审核通过！')
+      },
+      onError: (err) => alert(err.message),
+    })
   }
 
-  const handleReject = (id: string) => {
+  const handleReject = (id: number) => {
     if (!rejectReason) { alert('请选择驳回原因'); return }
-    localStorage.removeItem('auth_submitted')
-    setAuthData(prev => prev.map(d => d.id === id ? { ...d, status: 'rejected' as const } : d))
-    setShowReject(null)
-    alert('已驳回: ' + rejectReason)
+    approveMutation.mutate({ id, approved: false, rejectReason }, {
+      onSuccess: () => {
+        setShowReject(null)
+        subsQuery.refetch()
+        alert('已驳回: ' + rejectReason)
+      },
+      onError: (err) => alert(err.message),
+    })
   }
 
   return (
@@ -117,28 +100,21 @@ export default function AdminAuthReview() {
               <div className="space-y-3">
                 {pendingData.map(d => (
                   <div key={d.id} className="bg-card border rounded-xl p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-semibold">{d.name} <span className="text-xs text-muted-foreground font-normal">{d.id}</span></p>
-                        <p className="text-xs text-muted-foreground mt-1">{d.phone}</p>
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-2 text-sm">
+                        <p><span className="text-muted-foreground">用户：</span>{d.name} ({d.phone})</p>
+                        <p><span className="text-muted-foreground">真实姓名：</span>{d.realName}</p>
+                        <p><span className="text-muted-foreground">身份证号：</span>{d.idCard}</p>
+                        <p><span className="text-muted-foreground">提交时间：</span>{d.submitTime}</p>
                       </div>
-                      <span className="text-xs text-muted-foreground">{d.submitTime}</span>
-                    </div>
-                    <div className="mt-3 space-y-1 text-sm">
-                      <p><span className="text-muted-foreground">姓名:</span> {d.realName}</p>
-                      <p><span className="text-muted-foreground">身份证:</span> {d.idCard}</p>
-                    </div>
-                    <div className="flex gap-3 mt-3">
-                      <div className="flex-1 h-20 bg-muted rounded-lg flex items-center justify-center text-xs text-muted-foreground">身份证正面</div>
-                      <div className="flex-1 h-20 bg-muted rounded-lg flex items-center justify-center text-xs text-muted-foreground">身份证反面</div>
-                    </div>
-                    <div className="flex gap-2 mt-3">
-                      <button onClick={() => handleApprove(d.id, d.phone)} className="flex-1 py-2 bg-green-500 text-white rounded-lg text-sm flex items-center justify-center gap-1">
-                        <CheckCircle className="w-4 h-4" /> 通过
-                      </button>
-                      <button onClick={() => setShowReject(d.id)} className="flex-1 py-2 bg-red-500 text-white rounded-lg text-sm flex items-center justify-center gap-1">
-                        <XCircle className="w-4 h-4" /> 驳回
-                      </button>
+                      <div className="flex flex-col gap-2">
+                        <button onClick={() => handleApprove(d.id)} className="flex items-center gap-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm">
+                          <CheckCircle className="w-4 h-4" /> 通过
+                        </button>
+                        <button onClick={() => setShowReject(d.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-500 text-white rounded-lg text-sm">
+                          <XCircle className="w-4 h-4" /> 驳回
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -148,51 +124,59 @@ export default function AdminAuthReview() {
         )}
 
         {tab === 'approved' && (
-          <>
-            {approvedData.length === 0 ? (
-              <div className="bg-card border rounded-xl p-8 text-center text-muted-foreground text-sm">
-                暂无已审核记录
-              </div>
-            ) : (
-              <div className="bg-card border rounded-xl overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted"><tr><th className="px-4 py-3 text-left">用户</th><th className="px-4 py-3 text-left">姓名</th><th className="px-4 py-3 text-left">状态</th><th className="px-4 py-3 text-left">审核时间</th></tr></thead>
-                  <tbody className="divide-y">
-                    {approvedData.map(d => (
-                      <tr key={d.id} className="hover:bg-muted/50">
-                        <td className="px-4 py-3"><p className="font-medium">{d.name}</p><p className="text-xs text-muted-foreground">{d.phone}</p></td>
-                        <td className="px-4 py-3">{d.realName}</td>
-                        <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full ${d.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{d.status === 'approved' ? '已通过' : '已驳回'}</span></td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">{d.submitTime}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+          <div className="bg-card border rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-muted">
+                <tr>
+                  <th className="px-4 py-3 text-left">用户</th>
+                  <th className="px-4 py-3 text-left">真实姓名</th>
+                  <th className="px-4 py-3 text-left">身份证号</th>
+                  <th className="px-4 py-3 text-left">状态</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {approvedData.map(d => (
+                  <tr key={d.id}>
+                    <td className="px-4 py-3">{d.name}<br /><span className="text-xs text-muted-foreground">{d.phone}</span></td>
+                    <td className="px-4 py-3">{d.realName}</td>
+                    <td className="px-4 py-3">{d.idCard}</td>
+                    <td className="px-4 py-3">
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${d.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        {d.status === 'approved' ? '已通过' : '已驳回'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {approvedData.length === 0 && (
+              <div className="p-8 text-center text-muted-foreground text-sm">暂无已审核记录</div>
             )}
-          </>
+          </div>
+        )}
+
+        {/* Reject Modal */}
+        {showReject !== null && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/50" onClick={() => setShowReject(null)} />
+            <div className="relative w-full max-w-sm bg-background rounded-2xl p-6">
+              <h3 className="font-semibold text-lg mb-4">选择驳回原因</h3>
+              <div className="space-y-2">
+                {rejectReasons.map(r => (
+                  <button key={r} onClick={() => setRejectReason(r)}
+                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${rejectReason === r ? 'bg-[#003366] text-white' : 'bg-muted hover:bg-muted/80'}`}>
+                    {r}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2 mt-4">
+                <button onClick={() => setShowReject(null)} className="flex-1 py-2 border rounded-lg text-sm">取消</button>
+                <button onClick={() => handleReject(showReject)} className="flex-1 py-2 bg-red-500 text-white rounded-lg text-sm">确认驳回</button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
-
-      {/* Reject Modal */}
-      {showReject && (
-        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4" onClick={() => setShowReject(null)}>
-          <div className="absolute inset-0 bg-black/50" />
-          <div className="relative w-full md:w-96 bg-background rounded-t-2xl md:rounded-2xl p-4 animate-slide-up" onClick={e => e.stopPropagation()}>
-            <div className="w-10 h-1 bg-muted rounded-full mx-auto mb-4" />
-            <h3 className="font-semibold">驳回原因</h3>
-            <div className="mt-3 space-y-2 max-h-[200px] overflow-y-auto">
-              {rejectReasons.map((r, i) => (
-                <button key={i} onClick={() => setRejectReason(r)} className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${rejectReason === r ? 'bg-[#003366]/10 text-[#003366]' : 'hover:bg-muted'}`}>
-                  {r}
-                </button>
-              ))}
-            </div>
-            <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder="其他原因..." className="w-full mt-3 px-3 py-2 bg-muted rounded-lg text-sm outline-none h-20 resize-none" />
-            <button onClick={() => handleReject(showReject)} className="w-full mt-3 py-3 bg-red-500 text-white rounded-xl text-sm font-medium">确认驳回</button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

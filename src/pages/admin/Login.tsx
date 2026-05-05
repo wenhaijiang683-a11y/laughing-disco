@@ -18,15 +18,20 @@ export default function AdminLogin() {
     }
   }, [admin, navigate])
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!username || !password) {
       setError('请填写完整信息')
       return
     }
-    if (adminLogin(username, password)) {
-      navigate('/admin/dashboard')
-    } else {
-      setError('账号或密码错误')
+    try {
+      const ok = await adminLogin(username, password)
+      if (ok) {
+        navigate('/admin/dashboard')
+      } else {
+        setError('账号或密码错误')
+      }
+    } catch {
+      setError('登录失败，请重试')
     }
   }
 

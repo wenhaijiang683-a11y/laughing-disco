@@ -6,17 +6,20 @@ import App from './App'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { LangProvider } from './contexts/LangContext'
+import { TRPCProvider } from '@/providers/trpc'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
-      <LangProvider>
-        <ThemeProvider>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </ThemeProvider>
-      </LangProvider>
+      <TRPCProvider>
+        <LangProvider>
+          <ThemeProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </ThemeProvider>
+        </LangProvider>
+      </TRPCProvider>
     </HashRouter>
   </StrictMode>
 )

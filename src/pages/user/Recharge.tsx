@@ -2,7 +2,8 @@ import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { ArrowLeft, Clock, CheckCircle, Building2 } from 'lucide-react'
-import { getRechargeRecords, saveRechargeRecord, getBankCards, syncCurrentUserToDB } from '../../utils/userData'
+import { trpc } from '@/providers/trpc'
+import { getRechargeRecords, saveRechargeRecord, getBankCards } from '../../utils/userData'
 import type { RechargeRecord, BankCard } from '../../utils/userData'
 
 const payMethods = [
@@ -25,6 +26,8 @@ export default function Recharge() {
   const [cards, setCards] = useState<BankCard[]>([])
   const [showSuccess, setShowSuccess] = useState(false)
   const amounts = ['5000', '10000', '50000', '100000']
+
+  const createRecharge = trpc.finance.createRecharge.useMutation()
 
   useEffect(() => {
     setRecords(getRechargeRecords())
@@ -57,27 +60,41 @@ export default function Recharge() {
       }
     }
 
-    // 保存充值记录
-    saveRechargeRecord({
-      amount: numAmount,
-      method: methodName + cardDetail,
-      status: '审核中',
-      time: new Date().toLocaleString(),
-      userPhone: user?.phone,
-    })
-    // 同步用户数据到数据库
-    syncCurrentUserToDB()
-
-    // 添加通知到客服pending列表
-    const pending = JSON.parse(localStorage.getItem('cs_pending_notifications') || '[]')
-    pending.push(`申请充值 ¥${numAmount.toLocaleString()}，方式：${methodName}${cardDetail ? ' ' + cardDetail : ''}`)
-    localStorage.setItem('cs_pending_notifications', JSON.stringify(pending))
-
-    // 显示成功提示
-    setShowSuccess(true)
-
-    // 刷新记录
-    setRecords(getRechargeRecords())
+    // 先保存到后端数据库
+    if (user?.id) {
+      createRecharge.mutate({
+        userId: Number(user.id),
+        amount: numAmount,
+        method: methodName + cardDetail,
+      }, {
+        onSuccess: () => {
+          // 同时保存到localStorage兼容
+          saveRechargeRecord({
+            amount: numAmount,
+            method: methodName + cardDetail,
+            status: '审核中',
+            time: new Date().toLocaleString(),
+            userPhone: user?.phone,
+          })
+          setShowSuccess(true)
+          setRecords(getRechargeRecords())
+        },
+        onError: (err) => {
+          alert(err.message)
+        },
+      })
+    } else {
+      // 无用户ID时只存localStorage
+      saveRechargeRecord({
+        amount: numAmount,
+        method: methodName + cardDetail,
+        status: '审核中',
+        time: new Date().toLocaleString(),
+        userPhone: user?.phone,
+      })
+      setShowSuccess(true)
+      setRecords(getRechargeRecords())
+    }
   }
 
   const handleCloseSuccess = () => {

@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Users, DollarSign, TrendingUp, Clock, ArrowLeft, Zap, BarChart3, Settings, Shield, RefreshCw } from 'lucide-react'
-import { getAllUsers, getRechargeRecords, getWithdrawRecords } from '../../utils/userData'
+import { trpc } from '@/providers/trpc'
 
 function AdminNavLink({ to, children, className }: { to: string; children: React.ReactNode; className?: string }) {
   return (
@@ -29,61 +28,41 @@ export default function AdminDashboard() {
     { label: '待审核提现', count: 0, path: '/admin/withdraw' },
   ])
 
-  const refreshStats = useCallback(() => {
-    const users = getAllUsers()
-    const rechargeRecords = getRechargeRecords()
-    const withdrawRecords = getWithdrawRecords()
-    const today = new Date().toISOString().slice(0, 10)
-    // 兼容各种日期格式比较
-    const todayRegCount = users.filter(u => {
-      if (!u.regTime || u.regTime === '-') return false
-      const regDate = new Date(u.regTime).toISOString().slice(0, 10)
-      return regDate === today
-    }).length
+  const statsQuery = trpc.admin.getStats.useQuery()
+  const usersQuery = trpc.user.getAll.useQuery()
 
-    setStats({
-      totalUsers: users.length,
-      onlineUsers: users.filter(u => u.isOnline).length,
-      todayReg: todayRegCount,
-      totalRecharge: rechargeRecords.filter(r => r.status === '已到账').reduce((s, r) => s + r.amount, 0),
-      totalWithdraw: withdrawRecords.filter(r => r.status === '已放款').reduce((s, r) => s + r.amount, 0),
-      platformProfit: 0,
-    })
-
-    setPendingItems([
-      { label: '待审核实名', count: 0, path: '/admin/auth-review' },
-      { label: '待审核绑卡', count: 0, path: '/admin/bank-review' },
-      { label: '待审核充值', count: rechargeRecords.filter(r => r.status === '审核中').length, path: '/admin/recharge' },
-      { label: '待审核提现', count: withdrawRecords.filter(r => r.status === '审核中').length, path: '/admin/withdraw' },
-    ])
-  }, [])
+  const refreshData = useCallback(() => {
+    statsQuery.refetch()
+    usersQuery.refetch()
+  }, [statsQuery, usersQuery])
 
   useEffect(() => {
-    refreshStats()
-
-    // 监听localStorage变化
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key?.startsWith('hkex_') || e.key?.startsWith('reg_') || e.key === 'user_data') {
-        refreshStats()
-      }
+    if (statsQuery.data) {
+      const s = statsQuery.data
+      setStats({
+        totalUsers: s.totalUsers,
+        onlineUsers: 0, // 在线状态需要额外逻辑
+        todayReg: 0, // 需要单独统计
+        totalRecharge: s.totalRecharge,
+        totalWithdraw: s.totalWithdraw,
+        platformProfit: 0,
+      })
+      setPendingItems([
+        { label: '待审核实名', count: 0, path: '/admin/auth-review' },
+        { label: '待审核绑卡', count: 0, path: '/admin/bank-review' },
+        { label: '待审核充值', count: s.pendingRecharge, path: '/admin/recharge' },
+        { label: '待审核提现', count: s.pendingWithdraw, path: '/admin/withdraw' },
+      ])
     }
-    window.addEventListener('storage', handleStorage)
+  }, [statsQuery.data])
 
-    // 页面重新可见时刷新
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') refreshStats()
-    }
-    document.addEventListener('visibilitychange', handleVisibility)
-
-    // 定时刷新兜底
-    const timer = setInterval(refreshStats, 3000)
-
-    return () => {
-      window.removeEventListener('storage', handleStorage)
-      document.removeEventListener('visibilitychange', handleVisibility)
-      clearInterval(timer)
-    }
-  }, [refreshStats])
+  // 定时刷新
+  useEffect(() => {
+    const timer = setInterval(() => {
+      refreshData()
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [refreshData])
 
   const statCards = [
     { label: '注册用户', value: stats.totalUsers.toString(), icon: Users, color: 'bg-blue-500' },

@@ -1,49 +1,63 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle, XCircle, Building2, FileText } from 'lucide-react'
-import { getWithdrawRecords } from '../../utils/userData'
-import type { WithdrawRecord } from '../../utils/userData'
+import { trpc } from '@/providers/trpc'
+
+interface WithdrawRecord {
+  id: number
+  amount: number
+  bank: string
+  status: string
+  time: string
+}
 
 export default function AdminWithdraw() {
   const navigate = useNavigate()
   const [tab, setTab] = useState('pending')
   const [records, setRecords] = useState<WithdrawRecord[]>([])
 
+  const recordsQuery = trpc.finance.getAllWithdraws.useQuery()
+  const approveMutation = trpc.finance.approveWithdraw.useMutation()
+
   useEffect(() => {
-    setRecords(getWithdrawRecords())
-  }, [])
+    if (recordsQuery.data) {
+      setRecords(recordsQuery.data.map((r: any) => ({
+        id: r.id,
+        amount: Number(r.amount),
+        bank: r.bank,
+        status: r.status === 'pending' ? '审核中' : r.status === 'approved' ? '已放款' : '已驳回',
+        time: r.createdAt ? new Date(r.createdAt).toLocaleString() : '-',
+      })))
+    }
+  }, [recordsQuery.data])
+
+  // 定时刷新
+  useEffect(() => {
+    const timer = setInterval(() => recordsQuery.refetch(), 5000)
+    return () => clearInterval(timer)
+  }, [recordsQuery])
 
   const pendingOrders = records.filter(r => r.status === '审核中')
   const completedOrders = records.filter(r => r.status !== '审核中')
 
   const handleApprove = (id: number) => {
-    const updated = records.map(r => r.id === id ? { ...r, status: '已放款' } : r)
-    localStorage.setItem('user_withdraw_records', JSON.stringify(updated))
-    setRecords(getWithdrawRecords())
-    alert('已通过，请线下转账')
+    approveMutation.mutate({ id, approved: true }, {
+      onSuccess: () => {
+        recordsQuery.refetch()
+        alert('已通过，请线下转账')
+      },
+      onError: (err) => alert(err.message),
+    })
   }
 
   const handleReject = (id: number) => {
-    const record = records.find(r => r.id === id)
-    const updated = records.map(r => r.id === id ? { ...r, status: '已驳回' } : r)
-    localStorage.setItem('user_withdraw_records', JSON.stringify(updated))
-    setRecords(getWithdrawRecords())
-    // 驳回时退还余额给用户
-    if (record) {
-      const db = JSON.parse(localStorage.getItem('hkex_users_db') || '{}')
-      const userPhone = (record as any).userPhone
-      if (userPhone && db[userPhone]) {
-        db[userPhone].balance = (db[userPhone].balance || 0) + record.amount
-        localStorage.setItem('hkex_users_db', JSON.stringify(db))
-      }
-      // 同时更新当前登录用户
-      const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
-      if (userPhone && userData.phone === userPhone) {
-        userData.balance = (userData.balance || 0) + record.amount
-        localStorage.setItem('user_data', JSON.stringify(userData))
-      }
-    }
-    alert('已驳回，余额已退还用户')
+    approveMutation.mutate({ id, approved: false }, {
+      onSuccess: () => {
+        recordsQuery.refetch()
+        alert('已驳回，余额已退还用户')
+      },
+      onError: (err) => alert(err.message),
+    })
   }
 
   return (

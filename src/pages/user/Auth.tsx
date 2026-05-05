@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { trpc } from '@/providers/trpc'
 import { ArrowLeft, Upload, CheckCircle, Clock, XCircle, X } from 'lucide-react'
 
 export default function AuthPage() {
@@ -45,37 +46,44 @@ export default function AuthPage() {
   const handleSubmit = () => {
     if (!name || !idCard) { alert('请填写完整信息'); return }
     if (!frontImg || !backImg) { alert('请上传身份证正反面照片'); return }
-    // Save auth data
+    
     const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
-    localStorage.setItem('auth_submitted', JSON.stringify({
-      userId: userData.id,
-      name: userData.name,
-      phone: userData.phone,
-      realName: name,
-      idCard,
-      frontImg,
-      backImg,
-      holdImg,
-      submitTime: new Date().toLocaleString(),
-      status: 'pending',
-    }))
-    // 更新用户数据：标记实名已提交
-    userData.realNameSubmitted = true
-    localStorage.setItem('user_data', JSON.stringify(userData))
-    // 同步到统一数据库
-    const db = JSON.parse(localStorage.getItem('hkex_users_db') || '{}')
-    if (db[userData.phone]) {
-      db[userData.phone].realNameSubmitted = true
-      localStorage.setItem('hkex_users_db', JSON.stringify(db))
+    const userId = Number(userData.id)
+    
+    if (userId && userId > 0) {
+      submitAuth.mutate({
+        userId,
+        realName: name,
+        idCard,
+        frontImg,
+        backImg,
+        holdImg,
+      }, {
+        onSuccess: () => {
+          userData.realNameSubmitted = true
+          localStorage.setItem('user_data', JSON.stringify(userData))
+          setStatus('pending')
+        },
+        onError: (err) => alert(err.message),
+      })
+    } else {
+      // fallback: 只存localStorage
+      localStorage.setItem('auth_submitted', JSON.stringify({
+        userId: userData.id,
+        name: userData.name,
+        phone: userData.phone,
+        realName: name,
+        idCard,
+        frontImg,
+        backImg,
+        holdImg,
+        submitTime: new Date().toLocaleString(),
+        status: 'pending',
+      }))
+      userData.realNameSubmitted = true
+      localStorage.setItem('user_data', JSON.stringify(userData))
+      setStatus('pending')
     }
-    setStatus('pending')
-    
-    // 添加通知到客服pending列表
-    const pending = JSON.parse(localStorage.getItem('cs_pending_notifications') || '[]')
-    pending.push(`提交实名认证申请：姓名 ${name}，身份证号 ${idCard.replace(/(\d{4})\d{10}(\d{4})/, '$1**********$2')}`)
-    localStorage.setItem('cs_pending_notifications', JSON.stringify(pending))
-    
-    alert('提交成功，请前往客服对话确认')
   }
 
   // Upload box component

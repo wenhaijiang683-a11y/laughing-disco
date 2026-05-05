@@ -1,11 +1,24 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getAllUsers } from '../../utils/userData'
-import type { AdminUser } from '../../utils/userData'
+import { trpc } from '@/providers/trpc'
 import {
   ArrowLeft, Search, MapPin, Smartphone,
   Power, Lock, Eye
 } from 'lucide-react'
+
+interface AdminUser {
+  id: string
+  name: string
+  phone: string
+  balance: number
+  isOnline: boolean
+  isRealName: boolean
+  regTime: string
+  location?: string
+  device?: string
+  ip?: string
+  loginTime?: string
+}
 
 export default function AdminUsers() {
   const navigate = useNavigate()
@@ -13,38 +26,33 @@ export default function AdminUsers() {
   const [selectedUser, setSelectedUser] = useState<string | null>(null)
   const [users, setUsers] = useState<AdminUser[]>([])
 
-  const refreshUsers = useCallback(() => {
-    const all = getAllUsers()
-    setUsers(all)
-  }, [])
+  const usersQuery = trpc.user.getAll.useQuery()
 
   useEffect(() => {
-    // 首次加载
-    refreshUsers()
-
-    // 监听localStorage变化（多标签页同步）
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key?.startsWith('hkex_') || e.key?.startsWith('reg_') || e.key === 'user_data') {
-        refreshUsers()
-      }
+    if (usersQuery.data) {
+      setUsers(usersQuery.data.map((u: any) => ({
+        id: u.id || String(u.dbId),
+        name: u.name,
+        phone: u.phone,
+        balance: u.balance || 0,
+        isOnline: u.isOnline || false,
+        isRealName: u.isRealName || false,
+        regTime: u.regTime || '-',
+        location: '-',
+        device: '-',
+        ip: '-',
+        loginTime: '-',
+      })))
     }
-    window.addEventListener('storage', handleStorage)
+  }, [usersQuery.data])
 
-    // 页面重新可见时刷新
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') refreshUsers()
-    }
-    document.addEventListener('visibilitychange', handleVisibility)
-
-    // 定时刷新兜底
-    const timer = setInterval(refreshUsers, 3000)
-
-    return () => {
-      window.removeEventListener('storage', handleStorage)
-      document.removeEventListener('visibilitychange', handleVisibility)
-      clearInterval(timer)
-    }
-  }, [refreshUsers])
+  // 定时刷新
+  useEffect(() => {
+    const timer = setInterval(() => {
+      usersQuery.refetch()
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [usersQuery])
 
   const filtered = search
     ? users.filter(u => u.name.includes(search) || u.phone.includes(search) || u.id.includes(search))

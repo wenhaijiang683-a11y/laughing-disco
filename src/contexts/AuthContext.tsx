@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react'
-import { syncCurrentUserToDB } from '../utils/userData'
+import { trpc } from '@/providers/trpc'
 
 export interface User {
   id: string
@@ -15,6 +15,7 @@ export interface User {
   points: number
   isRealName: boolean
   isBankBound: boolean
+  realNameSubmitted?: boolean
 }
 
 export interface Admin {
@@ -27,35 +28,18 @@ interface AuthContextType {
   user: User | null
   admin: Admin | null
   login: (phone: string, password: string) => boolean
-  adminLogin: (username: string, password: string) => boolean
+  setUserFromApi: (apiUser: any) => void
+  adminLogin: (username: string, password: string) => Promise<boolean>
   logout: () => void
   adminLogout: () => void
   updateUser: (u: Partial<User>) => void
 }
 
-// 新用户初始状态 - 余额为0、未认证、无银行卡
-const createNewUser = (phone: string, name: string, password: string): User => ({
-  id: 'U' + Date.now().toString().slice(-5),
-  name: name || '用户' + phone.slice(-4),
-  phone: phone,
-  avatar: '',
-  password: password,
-  balance: 0,
-  holdValue: 0,
-  frozen: 0,
-  totalProfit: 0,
-  todayProfit: 0,
-  points: 0,
-  isRealName: false,
-  isBankBound: false,
-})
-
 const Context = createContext<AuthContextType>({
-  user: null, admin: null, login: () => false, adminLogin: () => false, logout: () => {}, adminLogout: () => {}, updateUser: () => {}
+  user: null, admin: null, login: () => false, setUserFromApi: () => {}, adminLogin: async () => false, logout: () => {}, adminLogout: () => {}, updateUser: () => {}
 })
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // 初始化时读取已有用户数据
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('user_data')
     return saved ? JSON.parse(saved) : null
@@ -66,48 +50,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   })
 
   const login = useCallback((phone: string, password: string) => {
+    // 兼容旧模式，用于Register.tsx的自动登录
     if (!phone || !password) return false
-
-    // 优先读取已存在的user_data（保留头像、昵称等更改）
-    const savedData = localStorage.getItem('user_data')
-    let newUser: User
-
-    if (savedData) {
-      const parsed = JSON.parse(savedData)
-      // 如果已有数据的手机号匹配，直接恢复
-      if (parsed.phone === phone) {
-        newUser = { ...parsed }
-      } else {
-        // 手机号不同但有注册记录
-        const regData = localStorage.getItem('reg_' + phone)
-        if (regData) {
-          const reg = JSON.parse(regData)
-          newUser = { ...createNewUser(phone, reg.name, reg.password || password), name: reg.name || parsed.name, avatar: parsed.avatar || '' }
-        } else {
-          newUser = createNewUser(phone, '', password)
-        }
-      }
-    } else {
-      // 全新用户
-      const regData = localStorage.getItem('reg_' + phone)
-      if (regData) {
-        const parsed = JSON.parse(regData)
-        newUser = createNewUser(phone, parsed.name, parsed.password || password)
-      } else {
-        // 直接登录（兼容模式）
-        newUser = createNewUser(phone, '', password)
-      }
+    const id = 'U' + Date.now().toString().slice(-5)
+    const newUser: User = {
+      id, name: '用户' + phone.slice(-4), phone, avatar: '', password,
+      balance: 0, holdValue: 0, frozen: 0, totalProfit: 0, todayProfit: 0, points: 0,
+      isRealName: false, isBankBound: false,
     }
-
     localStorage.setItem('user_token', 'token_' + Date.now())
     localStorage.setItem('user_data', JSON.stringify(newUser))
+    localStorage.setItem('user_phone', phone)
     setUser(newUser)
-    // 同步到统一用户数据库
-    syncCurrentUserToDB()
     return true
   }, [])
 
-  const adminLogin = useCallback((username: string, password: string) => {
+  const setUserFromApi = useCallback((apiUser: any) => {
+    const user: User = {
+      id: String(apiUser.id),
+      name: apiUser.name,
+      phone: apiUser.phone,
+      avatar: apiUser.avatar || '',
+      password: '',
+      balance: apiUser.balance || 0,
+      holdValue: apiUser.holdValue || 0,
+      frozen: apiUser.frozen || 0,
+      totalProfit: apiUser.totalProfit || 0,
+      todayProfit: apiUser.todayProfit || 0,
+      points: apiUser.points || 0,
+      isRealName: apiUser.isRealName || false,
+      isBankBound: apiUser.isBankBound || false,
+      realNameSubmitted: apiUser.realNameSubmitted || false,
+    }
+    localStorage.setItem('user_data', JSON.stringify(user))
+    localStorage.setItem('user_phone', apiUser.phone)
+    setUser(user)
+  }, [])
+
+  const adminLogin = useCallback(async (username: string, password: string) => {
+    try {
+      // 调用后端API验证管理员
+      const res = await fetch('/api/trpc/admin.login?input=' + encodeURIComponent(JSON.stringify({ json: { username, password } })))
+      const data = await res.json()
+      if (data.result?.data?.json) {
+        localStorage.setItem('admin_token', 'admin_' + Date.now())
+        setAdmin({ username: data.result.data.json.username, name: data.result.data.json.name, role: 'superadmin' })
+        return true
+      }
+    } catch { /* fallback */ }
+    // fallback: 本地验证
     if (username === 'whxj' && password === 'FF888999') {
       localStorage.setItem('admin_token', 'admin_' + Date.now())
       setAdmin({ username: 'whxj', name: '超级管理员', role: 'superadmin' })
@@ -118,6 +109,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     localStorage.removeItem('user_token')
+    localStorage.removeItem('user_data')
+    localStorage.removeItem('user_phone')
     setUser(null)
   }, [])
 
@@ -131,14 +124,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!prev) return null
       const updated = { ...prev, ...u }
       localStorage.setItem('user_data', JSON.stringify(updated))
-      // 同步到统一用户数据库
-      syncCurrentUserToDB()
       return updated
     })
   }, [])
 
   return (
-    <Context.Provider value={{ user, admin, login, adminLogin, logout, adminLogout, updateUser }}>
+    <Context.Provider value={{ user, admin, login, setUserFromApi, adminLogin, logout, adminLogout, updateUser }}>
       {children}
     </Context.Provider>
   )

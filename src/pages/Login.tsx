@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { trpc } from '@/providers/trpc'
 import { Eye, EyeOff, Phone, Lock } from 'lucide-react'
 
 // HKEX字母墙数据
@@ -13,11 +14,16 @@ const letterWall = [
 
 export default function Login() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { setUserFromApi } = useAuth()
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [letterIndex, setLetterIndex] = useState(-1)
+
+  const loginQuery = trpc.user.login.useQuery(
+    { phone, password },
+    { enabled: false }
+  )
 
   useEffect(() => {
     letterWall.forEach((_, i) => {
@@ -25,10 +31,18 @@ export default function Login() {
     })
   }, [])
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!phone || !password) { alert('请填写完整信息'); return }
-    if (login(phone, password)) {
-      navigate('/index')
+    try {
+      const result = await loginQuery.refetch()
+      if (result.data) {
+        setUserFromApi(result.data)
+        localStorage.setItem('user_token', 'token_' + Date.now())
+        localStorage.setItem('user_phone', result.data.phone)
+        navigate('/index')
+      }
+    } catch (err: any) {
+      alert(err.message || '登录失败')
     }
   }
 
