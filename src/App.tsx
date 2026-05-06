@@ -37,6 +37,7 @@ import AdminSettings from './pages/admin/Settings'
 import AdminLogs from './pages/admin/AdminLogs'
 import StockManage from './pages/admin/StockManage'
 import WinLoseControl from './pages/admin/WinLoseControl'
+import Trade from './pages/Trade'
 import BottomNav from './components/BottomNav'
 import TopNav from './components/TopNav'
 import TickerBar from './components/TickerBar'
@@ -98,6 +99,7 @@ function AppContent() {
           <Route path="/index" element={<ProtectedRoute><Index /></ProtectedRoute>} />
           <Route path="/market" element={<ProtectedRoute><Market /></ProtectedRoute>} />
           <Route path="/stock/:id" element={<ProtectedRoute><StockDetail /></ProtectedRoute>} />
+          <Route path="/trade" element={<ProtectedRoute><Trade /></ProtectedRoute>} />
           <Route path="/ipo" element={<ProtectedRoute><Ipo /></ProtectedRoute>} />
           <Route path="/news" element={<ProtectedRoute><News /></ProtectedRoute>} />
           <Route path="/study" element={<ProtectedRoute><Study /></ProtectedRoute>} />

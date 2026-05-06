@@ -4,6 +4,7 @@ import { financeRouter } from "./routers/finance";
 import { adminRouter } from "./routers/admin";
 import { stockRouter } from "./routers/stock";
 import { initRouter } from "./routers/init";
+import { tradeRouter } from "./routers/trade";
 
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
@@ -12,6 +13,7 @@ export const appRouter = createRouter({
   finance: financeRouter,
   admin: adminRouter,
   stock: stockRouter,
+  trade: tradeRouter,
 });
 
 export type AppRouter = typeof appRouter;

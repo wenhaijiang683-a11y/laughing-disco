@@ -100,6 +100,24 @@ export const stocks = pgTable("stocks", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+// 交易订单表
+export const tradeOrders = pgTable("trade_orders", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  stockCode: varchar("stock_code", { length: 20 }).notNull(),
+  stockName: varchar("stock_name", { length: 100 }).notNull(),
+  amount: real("amount").notNull(), // 本金
+  duration: integer("duration").notNull(), // 分钟
+  percent: real("percent").notNull(), // 盈亏百分比
+  direction: varchar("direction", { length: 10 }).default("up"), // up=买涨 down=买跌
+  status: varchar("status", { length: 20 }).default("pending"), // pending/running/closed
+  result: varchar("result", { length: 20 }), // win/lose
+  profit: real("profit").default(0), // 实际盈亏金额
+  closeTime: timestamp("close_time"), // 平仓时间
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // 管理员表
 export const admins = pgTable("admins", {
   id: serial("id").primaryKey(),
