@@ -141,3 +141,4 @@ npm run build      # 构建生产版本
 npm run check      # TypeScript 类型检查
 npm run db:push    # 同步数据库结构
 ```
+# trigger rebuild Wed May  6 11:29:13 CST 2026
