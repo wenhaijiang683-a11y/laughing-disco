@@ -49,7 +49,7 @@ export const userRouter = createRouter({
         password: z.string().min(1),
       })
     )
-    .query(async ({ input }) => {
+    .mutation(async ({ input }) => {
       const db = getDb();
       const result = await db.select().from(users).where(eq(users.phone, input.phone));
       if (result.length === 0) {

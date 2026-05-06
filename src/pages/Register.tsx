@@ -6,30 +6,55 @@ import { Eye, EyeOff, Phone, Lock, User, Shield, TrendingUp, BookOpen, CircleDol
 
 export default function Register() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { setUserFromApi } = useAuth()
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPw, setConfirmPw] = useState('')
   const [name, setName] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [agreed, setAgreed] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const registerMutation = trpc.user.register.useMutation({
     onSuccess: (data) => {
-      // 注册成功直接登录
-      login(data.phone, password)
+      setLoading(false)
+      // 注册成功后自动登录
+      setUserFromApi({
+        id: data.id,
+        name: data.name,
+        phone: data.phone,
+        balance: 0,
+        holdValue: 0,
+        frozen: 0,
+        totalProfit: 0,
+        todayProfit: 0,
+        points: 0,
+        isRealName: false,
+        isBankBound: false,
+        realNameSubmitted: false,
+      })
+      localStorage.setItem('user_token', 'token_' + Date.now())
+      localStorage.setItem('user_phone', data.phone)
       navigate('/index')
     },
     onError: (err) => {
-      alert(err.message)
+      setLoading(false)
+      if (err.message?.includes('already') || err.message?.includes('已注册') || err.message?.includes('unique')) {
+        setError('该手机号已注册，请直接登录')
+      } else {
+        setError(err.message || '注册失败，请重试')
+      }
     },
   })
 
   const handleRegister = () => {
-    if (!phone || !password || !name) { alert('请填写完整信息'); return }
-    if (password !== confirmPw) { alert('两次密码不一致'); return }
-    if (password.length < 6) { alert('密码至少6位'); return }
-    if (!agreed) { alert('请同意服务协议'); return }
+    setError('')
+    if (!phone || !password || !name) { setError('请填写完整信息'); return }
+    if (password !== confirmPw) { setError('两次密码不一致'); return }
+    if (password.length < 6) { setError('密码至少6位'); return }
+    if (!agreed) { setError('请同意服务协议'); return }
+    setLoading(true)
     registerMutation.mutate({ name, phone, password })
   }
 
@@ -66,17 +91,17 @@ export default function Register() {
           <div className="space-y-4">
             <div className="relative">
               <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="请输入手机号"
+              <input type="tel" value={phone} onChange={e => { setPhone(e.target.value); setError('') }} placeholder="请输入手机号"
                 className="w-full pl-10 pr-4 py-3 bg-muted rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#003366]/30" />
             </div>
             <div className="relative">
               <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="设置昵称"
+              <input type="text" value={name} onChange={e => { setName(e.target.value); setError('') }} placeholder="设置昵称"
                 className="w-full pl-10 pr-4 py-3 bg-muted rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#003366]/30" />
             </div>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <input type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="设置密码（6-20位）"
+              <input type={showPw ? 'text' : 'password'} value={password} onChange={e => { setPassword(e.target.value); setError('') }} placeholder="设置密码（6-20位）"
                 className="w-full pl-10 pr-10 py-3 bg-muted rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#003366]/30" />
               <button onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2">
                 {showPw ? <EyeOff className="w-5 h-5 text-muted-foreground" /> : <Eye className="w-5 h-5 text-muted-foreground" />}
@@ -84,15 +109,29 @@ export default function Register() {
             </div>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <input type="password" value={confirmPw} onChange={e => setConfirmPw(e.target.value)} placeholder="确认密码"
+              <input type="password" value={confirmPw} onChange={e => { setConfirmPw(e.target.value); setError('') }} placeholder="确认密码"
                 className="w-full pl-10 pr-4 py-3 bg-muted rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#003366]/30" />
             </div>
             <label className="flex items-start gap-2 text-xs text-muted-foreground">
               <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-0.5" />
               <span>我已阅读并同意《用户服务协议》和《隐私政策》</span>
             </label>
-            <button onClick={handleRegister} className="w-full py-3 bg-[#003366] text-white rounded-xl font-semibold hover:bg-[#002244] transition-colors">
-              注册
+
+            {/* 错误提示 */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm">
+                <p className="text-red-600">{error}</p>
+                {error.includes('已注册') && (
+                  <button onClick={() => navigate('/login')} className="text-[#003366] font-medium mt-1 underline">
+                    去登录 →
+                  </button>
+                )}
+              </div>
+            )}
+
+            <button onClick={handleRegister} disabled={loading}
+              className="w-full py-3 bg-[#003366] text-white rounded-xl font-semibold hover:bg-[#002244] transition-colors disabled:opacity-50">
+              {loading ? '注册中...' : '注册'}
             </button>
           </div>
         </div>
@@ -101,10 +140,6 @@ export default function Register() {
           <span className="text-muted-foreground">已有账号？</span>
           <Link to="/login" className="text-[#003366] font-medium ml-1">去登录</Link>
         </div>
-
-        <p className="text-[10px] text-muted-foreground text-center mt-6 leading-relaxed">
-          投资有风险，入市需谨慎。
-        </p>
       </div>
     </div>
   )
