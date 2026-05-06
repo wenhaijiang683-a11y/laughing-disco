@@ -75,6 +75,8 @@ export const adminRouter = createRouter({
     const allUsers = await db.select().from(users);
     const recharges = await db.select().from(rechargeRecords);
     const withdraws = await db.select().from(withdrawRecords);
+    const authSubs = await db.select().from(authSubmissions);
+    const bankCardsList = await db.select().from(bankCards);
 
     const totalRecharge = recharges
       .filter(r => r.status === "approved")
@@ -89,6 +91,8 @@ export const adminRouter = createRouter({
       totalWithdraw,
       pendingRecharge: recharges.filter(r => r.status === "pending").length,
       pendingWithdraw: withdraws.filter(r => r.status === "pending").length,
+      pendingAuth: authSubs.filter(a => a.status === "pending").length,
+      pendingBank: bankCardsList.length, // 所有绑卡记录作为待审核
     };
   }),
 });

@@ -102,7 +102,7 @@ export default function Login() {
         </div>
 
         <div className="flex items-center justify-between mt-4 text-sm">
-          <button className="text-[#003366]">忘记密码？</button>
+          <button onClick={() => navigate('/service')} className="text-[#003366]">忘记密码？</button>
           <Link to="/register" className="text-[#003366] font-medium">立即注册</Link>
         </div>
       </div>

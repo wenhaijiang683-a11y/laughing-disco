@@ -48,8 +48,8 @@ export default function AdminDashboard() {
         platformProfit: 0,
       })
       setPendingItems([
-        { label: '待审核实名', count: 0, path: '/admin/auth-review' },
-        { label: '待审核绑卡', count: 0, path: '/admin/bank-review' },
+        { label: '待审核实名', count: s.pendingAuth || 0, path: '/admin/auth-review' },
+        { label: '待审核绑卡', count: s.pendingBank || 0, path: '/admin/bank-review' },
         { label: '待审核充值', count: s.pendingRecharge, path: '/admin/recharge' },
         { label: '待审核提现', count: s.pendingWithdraw, path: '/admin/withdraw' },
       ])
