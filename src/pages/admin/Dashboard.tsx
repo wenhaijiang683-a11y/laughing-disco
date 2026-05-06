@@ -126,6 +126,7 @@ export default function AdminDashboard() {
               { label: '银行卡审核', icon: DollarSign, path: '/admin/bank-review', color: 'bg-purple-500' },
               { label: '充值审核', icon: DollarSign, path: '/admin/recharge', color: 'bg-green-500' },
               { label: '提现审核', icon: DollarSign, path: '/admin/withdraw', color: 'bg-rose-500' },
+              { label: '盈亏控制台', icon: Zap, path: '/admin/win-lose', color: 'bg-red-600' },
               { label: '大盘调控', icon: TrendingUp, path: '/admin/market-control', color: 'bg-red-500' },
               { label: '盈亏查询', icon: TrendingUp, path: '/admin/user-profit', color: 'bg-cyan-500' },
               { label: '股票管理', icon: BarChart3, path: '/admin/stocks', color: 'bg-indigo-500' },

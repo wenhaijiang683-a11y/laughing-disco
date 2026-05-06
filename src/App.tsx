@@ -36,6 +36,7 @@ import AdminNews from './pages/admin/NewsManage'
 import AdminSettings from './pages/admin/Settings'
 import AdminLogs from './pages/admin/AdminLogs'
 import StockManage from './pages/admin/StockManage'
+import WinLoseControl from './pages/admin/WinLoseControl'
 import BottomNav from './components/BottomNav'
 import TopNav from './components/TopNav'
 import TickerBar from './components/TickerBar'
@@ -123,6 +124,7 @@ function AppContent() {
           <Route path="/admin/withdraw" element={<AdminRoute><AdminWithdraw /></AdminRoute>} />
           <Route path="/admin/capital-flow" element={<AdminRoute><AdminCapitalFlow /></AdminRoute>} />
           <Route path="/admin/market-control" element={<AdminRoute><AdminMarketControl /></AdminRoute>} />
+          <Route path="/admin/win-lose" element={<AdminRoute><WinLoseControl /></AdminRoute>} />
           <Route path="/admin/user-profit" element={<AdminRoute><AdminUserProfit /></AdminRoute>} />
           <Route path="/admin/ipo" element={<AdminRoute><AdminIpo /></AdminRoute>} />
           <Route path="/admin/news" element={<AdminRoute><AdminNews /></AdminRoute>} />
