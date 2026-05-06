@@ -7,7 +7,12 @@ import { initRouter } from "./routers/init";
 import { tradeRouter } from "./routers/trade";
 
 export const appRouter = createRouter({
-  ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
+  ping: publicQuery.query(() => ({ 
+    ok: true, 
+    ts: Date.now(),
+    db: process.env.DATABASE_URL ? 'from-env' : 'from-code',
+    dbHost: process.env.DATABASE_URL?.includes('neon') ? 'neon' : 'other'
+  })),
   init: initRouter,
   user: userRouter,
   finance: financeRouter,
