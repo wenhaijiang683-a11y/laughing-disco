@@ -142,6 +142,25 @@ export async function ensureTables() {
     `);
 
     await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS trade_orders (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        stock_code VARCHAR(20) NOT NULL,
+        stock_name VARCHAR(100) NOT NULL,
+        amount REAL NOT NULL,
+        duration INTEGER NOT NULL,
+        percent REAL NOT NULL,
+        direction VARCHAR(10) DEFAULT 'up',
+        status VARCHAR(20) DEFAULT 'running',
+        result VARCHAR(20),
+        profit REAL DEFAULT 0,
+        close_time TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await db.execute(sql`
       CREATE TABLE IF NOT EXISTS admins (
         id SERIAL PRIMARY KEY,
         username VARCHAR(50) NOT NULL UNIQUE,
