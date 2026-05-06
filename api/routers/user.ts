@@ -9,21 +9,25 @@ async function checkTable(db: any, tableName: string): Promise<boolean> {
   try {
     await db.execute(`SELECT 1 FROM ${tableName} LIMIT 1`);
     return true;
-  } catch {
-    return false;
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    // 只有真正的"表不存在"错误才返回false
+    if (msg.includes('does not exist') || msg.includes('42P01') || msg.includes('relation')) {
+      return false;
+    }
+    // 其他错误（连接失败等）直接抛出
+    throw new Error('数据库连接失败: ' + msg);
   }
 }
 
 // 友好的数据库错误处理
 function handleDbError(err: any): never {
   const msg = err?.message || String(err);
-  if (msg.includes('does not exist') || msg.includes('relation') || msg.includes('42P01')) {
-    throw new Error('数据库未初始化，请在Neon控制台执行初始化SQL');
-  }
   if (msg.includes('unique') || msg.includes('duplicate') || msg.includes('23505')) {
     throw new Error('手机号已注册');
   }
-  throw new Error('操作失败: ' + msg);
+  // 直接暴露真实错误
+  throw new Error(msg);
 }
 
 export const userRouter = createRouter({
