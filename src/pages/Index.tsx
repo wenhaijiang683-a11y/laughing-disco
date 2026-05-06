@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLang } from '@/contexts/LangContext'
-import { indexData, stockList, cryptoAndGold } from '@/data/stockData'
+import { trpc } from '@/providers/trpc'
+import { indexData, cryptoAndGold } from '@/data/stockData'
 import {
   TrendingUp, TrendingDown, ChevronRight,
   Clock, CircleDollarSign, Banknote, ArrowDownUp, Info, BookOpen, Phone, Newspaper, Wallet
@@ -133,9 +134,15 @@ export default function Index() {
     return () => clearInterval(timerRef.current)
   }, [])
 
+  // 从后端API获取股票数据
+  const stocksQuery = trpc.stock.list.useQuery()
+  const apiStocks = (stocksQuery.data || []).map((s: any) => ({
+    ...s, nameEn: s.nameEn || s.name,
+  }))
+
   // 合并股票和数字货币/贵金属数据
   const allAssets = [
-    ...stockList,
+    ...apiStocks,
     ...cryptoAndGold.map(c => ({
       code: c.code, name: c.name, nameEn: c.code, price: c.price, change: c.change, changePercent: c.changePercent,
       volume: '-', turnover: '-', high: c.price, low: c.price, open: c.price, prevClose: c.price - c.change,

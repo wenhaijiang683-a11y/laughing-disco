@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { stockList, generateChartData } from '@/data/stockData'
+import { trpc } from '@/providers/trpc'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   ArrowLeft, TrendingUp, TrendingDown, Heart, Share2, Wallet
@@ -39,8 +39,38 @@ export default function StockDetail() {
   const [showSuccess, setShowSuccess] = useState(false)
   const [showError, setShowError] = useState('')
 
-  const stock = stockList.find(s => s.code === id) || stockList[0]
-  const chartData = useMemo(() => generateChartData(activeTab), [activeTab])
+  const stocksQuery = trpc.stock.list.useQuery()
+  const allStocks = stocksQuery.data || []
+  const rawStock = allStocks.find((s: any) => s.code === id) || allStocks[0]
+  // 添加默认值避免null
+  const stock = {
+    code: rawStock?.code || id || '',
+    name: rawStock?.name || '加载中...',
+    price: Number(rawStock?.price) || 0,
+    change: Number(rawStock?.change) || 0,
+    changePercent: Number(rawStock?.changePercent) || 0,
+    market: rawStock?.market || '港股',
+    volume: rawStock?.volume || '-',
+    turnover: rawStock?.turnover || '-',
+    high: Number(rawStock?.high) || 0,
+    low: Number(rawStock?.low) || 0,
+    open: Number(rawStock?.open) || 0,
+    prevClose: Number(rawStock?.prevClose) || 0,
+    marketCap: rawStock?.marketCap || '-',
+    pe: rawStock?.pe || '-',
+    dividend: rawStock?.dividend || '-',
+    week52High: Number(rawStock?.week52High) || 0,
+    week52Low: Number(rawStock?.week52Low) || 0,
+  }
+  // 模拟K线数据
+  const chartData = useMemo(() => {
+    const base = Number(stock?.price || 0)
+    if (!base) return []
+    return Array.from({ length: 30 }, (_, i) => ({
+      time: `${9 + Math.floor(i / 4)}:${(i % 4) * 15 || '00'}`,
+      price: base + (Math.random() - 0.5) * base * 0.02,
+    }))
+  }, [stock?.price, activeTab])
 
   const tabs = ['1D', '1W', '1M', '3M']
 
