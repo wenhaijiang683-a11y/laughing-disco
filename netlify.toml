@@ -1,12 +1,13 @@
 [build]
   command = "npm run build"
   publish = "dist/public"
+  functions = "netlify/functions"
 
 [functions]
   node_bundler = "esbuild"
   external_node_modules = ["pg"]
 
-# API 请求转发到 Netlify Function（保留原始路径）
+# API 请求转发到 Netlify Function
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api"
