@@ -31,11 +31,11 @@ export const userRouter = createRouter({
       // 创建资产记录
       await db.insert(userAssets).values({
         userId,
-        balance: "0.00",
-        holdValue: "0.00",
-        frozen: "0.00",
-        totalProfit: "0.00",
-        todayProfit: "0.00",
+        balance: 0,
+        holdValue: 0,
+        frozen: 0,
+        totalProfit: 0,
+        todayProfit: 0,
         points: 0,
       });
       return { id: userId, name: input.name, phone: input.phone };
@@ -126,7 +126,7 @@ export const userRouter = createRouter({
         holdImg: input.holdImg,
         status: "pending",
       });
-      await db.update(users).set({ realNameSubmitted: 1 }).where(eq(users.id, input.userId));
+      await db.update(users).set({ realNameSubmitted: true }).where(eq(users.id, input.userId));
       return { ok: true };
     }),
 
@@ -157,9 +157,9 @@ export const userRouter = createRouter({
         cardNo: input.cardNo,
         branch: input.branch,
         phone: input.phone,
-        isDefault: 0,
+        isDefault: false,
       });
-      await db.update(users).set({ isBankBound: 1 }).where(eq(users.id, input.userId));
+      await db.update(users).set({ isBankBound: true }).where(eq(users.id, input.userId));
       return { ok: true };
     }),
 

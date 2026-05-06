@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createRouter, publicQuery } from "../middleware";
 import { getDb } from "../queries/connection";
-import { users, userAssets, authSubmissions, bankCards, admins, rechargeRecords, withdrawRecords } from "@db/schema";
+import { users, authSubmissions, bankCards, admins, rechargeRecords, withdrawRecords } from "@db/schema";
 import { eq } from "drizzle-orm";
 
 export const adminRouter = createRouter({
@@ -54,7 +54,7 @@ export const adminRouter = createRouter({
 
       if (input.approved) {
         await db.update(authSubmissions).set({ status: "approved" }).where(eq(authSubmissions.id, input.id));
-        await db.update(users).set({ isRealName: 1 }).where(eq(users.id, subs[0].userId));
+        await db.update(users).set({ isRealName: true }).where(eq(users.id, subs[0].userId));
       } else {
         await db.update(authSubmissions)
           .set({ status: "rejected", rejectReason: input.rejectReason || "" })
@@ -73,7 +73,6 @@ export const adminRouter = createRouter({
   getStats: publicQuery.query(async () => {
     const db = getDb();
     const allUsers = await db.select().from(users);
-    const allAssets = await db.select().from(userAssets);
     const recharges = await db.select().from(rechargeRecords);
     const withdraws = await db.select().from(withdrawRecords);
 

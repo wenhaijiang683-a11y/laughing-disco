@@ -78,7 +78,7 @@ export default function AdminDashboard() {
       <div className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-4 py-3 bg-[#003366] text-white">
         <button onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></button>
         <h1 className="font-semibold">数据看板</h1>
-        <button onClick={refreshStats} className="ml-auto p-1.5 hover:bg-white/10 rounded-lg transition-colors" title="刷新数据">
+        <button onClick={refreshData} className="ml-auto p-1.5 hover:bg-white/10 rounded-lg transition-colors" title="刷新数据">
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>

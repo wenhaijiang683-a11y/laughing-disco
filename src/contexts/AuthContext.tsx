@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useCallback } from 'react'
-import { trpc } from '@/providers/trpc'
 
 export interface User {
   id: string

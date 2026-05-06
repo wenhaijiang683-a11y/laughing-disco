@@ -18,7 +18,7 @@ export const financeRouter = createRouter({
       const db = getDb();
       const result = await db.insert(rechargeRecords).values({
         userId: input.userId,
-        amount: String(input.amount),
+        amount: input.amount,
         method: input.method,
         status: "pending",
       });
@@ -51,12 +51,12 @@ export const financeRouter = createRouter({
       }
       // 扣除余额
       await db.update(userAssets)
-        .set({ balance: String(Number(assets[0].balance) - input.amount) })
+        .set({ balance: Number(assets[0].balance) - input.amount })
         .where(eq(userAssets.userId, input.userId));
       // 创建记录
       const result = await db.insert(withdrawRecords).values({
         userId: input.userId,
-        amount: String(input.amount),
+        amount: input.amount,
         bank: input.bank,
         status: "pending",
       });
@@ -96,7 +96,7 @@ export const financeRouter = createRouter({
         const assets = await db.select().from(userAssets).where(eq(userAssets.userId, record[0].userId));
         if (assets.length > 0) {
           await db.update(userAssets)
-            .set({ balance: String(Number(assets[0].balance) + Number(record[0].amount)) })
+            .set({ balance: Number(assets[0].balance) + Number(record[0].amount) })
             .where(eq(userAssets.userId, record[0].userId));
         }
         await db.update(rechargeRecords).set({ status: "approved" }).where(eq(rechargeRecords.id, input.id));
@@ -123,7 +123,7 @@ export const financeRouter = createRouter({
         const assets = await db.select().from(userAssets).where(eq(userAssets.userId, record[0].userId));
         if (assets.length > 0) {
           await db.update(userAssets)
-            .set({ balance: String(Number(assets[0].balance) + Number(record[0].amount)) })
+            .set({ balance: Number(assets[0].balance) + Number(record[0].amount) })
             .where(eq(userAssets.userId, record[0].userId));
         }
         await db.update(withdrawRecords)

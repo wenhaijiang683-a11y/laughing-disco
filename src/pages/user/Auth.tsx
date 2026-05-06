@@ -5,6 +5,7 @@ import { ArrowLeft, Upload, CheckCircle, Clock, XCircle, X } from 'lucide-react'
 
 export default function AuthPage() {
   const navigate = useNavigate()
+  const submitAuth = trpc.user.submitAuth.useMutation()
   const [status, setStatus] = useState<'unverified' | 'pending' | 'verified' | 'rejected'>('unverified')
   const [name, setName] = useState('')
   const [idCard, setIdCard] = useState('')
@@ -64,7 +65,7 @@ export default function AuthPage() {
           localStorage.setItem('user_data', JSON.stringify(userData))
           setStatus('pending')
         },
-        onError: (err) => alert(err.message),
+        onError: (err: any) => alert(err.message),
       })
     } else {
       // fallback: 只存localStorage

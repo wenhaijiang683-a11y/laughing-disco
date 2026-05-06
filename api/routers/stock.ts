@@ -28,7 +28,7 @@ export const stockRouter = createRouter({
         code: input.code,
         name: input.name,
         nameEn: input.nameEn,
-        price: String(input.price),
+        price: input.price,
         market: input.market,
       });
       return { id: Number(result[0].insertId) };
