@@ -116,22 +116,30 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Quick Navigation */}
+        {/* Quick Navigation - 所有功能 */}
         <div className="bg-card border rounded-xl p-4">
           <h3 className="font-semibold mb-3">功能导航</h3>
-          <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-3 md:grid-cols-4 gap-3">
             {[
-              { label: '股票管理', icon: BarChart3, path: '/admin/stocks', color: 'bg-blue-500' },
-              { label: '用户管理', icon: Users, path: '/admin/users', color: 'bg-green-500' },
+              { label: '用户管理', icon: Users, path: '/admin/users', color: 'bg-blue-500' },
               { label: '实名审核', icon: Shield, path: '/admin/auth-review', color: 'bg-amber-500' },
+              { label: '银行卡审核', icon: DollarSign, path: '/admin/bank-review', color: 'bg-purple-500' },
+              { label: '充值审核', icon: DollarSign, path: '/admin/recharge', color: 'bg-green-500' },
+              { label: '提现审核', icon: DollarSign, path: '/admin/withdraw', color: 'bg-rose-500' },
+              { label: '大盘调控', icon: TrendingUp, path: '/admin/market-control', color: 'bg-red-500' },
+              { label: '盈亏查询', icon: TrendingUp, path: '/admin/user-profit', color: 'bg-cyan-500' },
+              { label: '股票管理', icon: BarChart3, path: '/admin/stocks', color: 'bg-indigo-500' },
+              { label: '资金流水', icon: Clock, path: '/admin/capital-flow', color: 'bg-teal-500' },
+              { label: '资讯管理', icon: Settings, path: '/admin/news', color: 'bg-pink-500' },
               { label: '系统设置', icon: Settings, path: '/admin/settings', color: 'bg-gray-500' },
+              { label: '操作日志', icon: Clock, path: '/admin/logs', color: 'bg-orange-500' },
             ].map(item => (
               <AdminNavLink key={item.label} to={item.path}
-                className="flex flex-col items-center gap-1.5 p-3 bg-muted rounded-lg hover:bg-[#003366]/10 transition-colors">
-                <div className={`w-8 h-8 ${item.color} rounded-lg flex items-center justify-center`}>
-                  <item.icon className="w-4 h-4 text-white" />
+                className="flex flex-col items-center gap-1.5 p-3 bg-muted rounded-lg hover:bg-[#003366]/10 transition-colors active:scale-95">
+                <div className={`w-10 h-10 ${item.color} rounded-lg flex items-center justify-center`}>
+                  <item.icon className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-[10px] text-muted-foreground">{item.label}</span>
+                <span className="text-[11px] text-muted-foreground">{item.label}</span>
               </AdminNavLink>
             ))}
           </div>
