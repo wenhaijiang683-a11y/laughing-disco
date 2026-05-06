@@ -3,9 +3,11 @@ import { userRouter } from "./routers/user";
 import { financeRouter } from "./routers/finance";
 import { adminRouter } from "./routers/admin";
 import { stockRouter } from "./routers/stock";
+import { initRouter } from "./routers/init";
 
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
+  init: initRouter,
   user: userRouter,
   finance: financeRouter,
   admin: adminRouter,
