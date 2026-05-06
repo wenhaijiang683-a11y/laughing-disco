@@ -25,7 +25,7 @@ export default function Ipo() {
       {/* Calendar */}
       <div className="bg-card border rounded-xl p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold">2025年1月</h3>
+          <h3 className="font-semibold">2026年5月</h3>
           <Calendar className="w-5 h-5 text-muted-foreground" />
         </div>
         <div className="grid grid-cols-7 gap-1 text-center text-xs">

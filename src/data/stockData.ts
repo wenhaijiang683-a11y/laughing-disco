@@ -69,10 +69,10 @@ export function getStockList(): Stock[] {
 export const stockList = getStockList()
 
 export const ipoList = [
-  { name: '极氪智能', code: 'ZK01', sponsor: '高盛亚洲', issuePrice: '18-22', listingDate: '2025-01-28', startDate: '2025-01-15', endDate: '2025-01-22', status: '招股中' },
-  { name: '菜鸟物流', code: 'CN02', sponsor: '中金公司', issuePrice: '8.5-10.5', listingDate: '2025-02-05', startDate: '2025-01-20', endDate: '2025-01-27', status: '待招股' },
-  { name: '蜜雪冰城', code: 'MX03', sponsor: '摩根士丹利', issuePrice: '25-30', listingDate: '2025-02-12', startDate: '2025-01-28', endDate: '2025-02-04', status: '待招股' },
-  { name: '地平线机器人', code: 'DX04', sponsor: '瑞银集团', issuePrice: '3.5-4.2', listingDate: '2025-01-20', startDate: '2025-01-08', endDate: '2025-01-15', status: '招股中' },
+  { name: '极氪智能', code: 'ZK01', sponsor: '高盛亚洲', issuePrice: '18-22', listingDate: '2026-05-28', startDate: '2026-05-15', endDate: '2026-05-22', status: '招股中' },
+  { name: '菜鸟物流', code: 'CN02', sponsor: '中金公司', issuePrice: '8.5-10.5', listingDate: '2026-06-05', startDate: '2026-05-20', endDate: '2026-05-27', status: '待招股' },
+  { name: '蜜雪冰城', code: 'MX03', sponsor: '摩根士丹利', issuePrice: '25-30', listingDate: '2026-06-12', startDate: '2026-05-28', endDate: '2026-06-04', status: '待招股' },
+  { name: '地平线机器人', code: 'DX04', sponsor: '瑞银集团', issuePrice: '3.5-4.2', listingDate: '2026-05-20', startDate: '2026-05-08', endDate: '2026-05-15', status: '招股中' },
 ]
 
 export const newsList = [

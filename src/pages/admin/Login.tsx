@@ -82,7 +82,7 @@ export default function AdminLogin() {
           </button>
         </div>
 
-        <p className="text-center text-white/30 text-xs mt-6">© 2025 香港交易所 后台管理系统</p>
+        <p className="text-center text-white/30 text-xs mt-6">© 2026 香港交易所 后台管理系统</p>
       </div>
     </div>
   )

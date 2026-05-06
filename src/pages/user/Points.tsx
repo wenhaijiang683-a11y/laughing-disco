@@ -11,7 +11,7 @@ export default function Points() {
   const [showSuccess, setShowSuccess] = useState(false)
   const [showError, setShowError] = useState('')
   const [records, setRecords] = useState<{name: string, time: string, points: number}[]>([
-    { name: '腾讯视频月卡', time: '2025-01-15', points: 500 }
+    { name: '腾讯视频月卡', time: '2026-05-15', points: 500 }
   ])
 
   if (!user) {

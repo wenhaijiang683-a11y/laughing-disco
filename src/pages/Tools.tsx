@@ -83,9 +83,9 @@ export default function Tools() {
               {showModal === 'log' && (
                 <div className="space-y-2 max-h-[300px] overflow-y-auto">
                   {[
-                    { time: '2025-01-15 14:30', action: '定时平仓 - 腾讯控股 100股 @388.20', status: '已执行' },
-                    { time: '2025-01-15 11:20', action: '价格条件单 - 阿里巴巴 200股 @85.00', status: '待触发' },
-                    { time: '2025-01-14 16:00', action: '时间平仓 - 美团 50股 @130.00', status: '已取消' },
+                    { time: '2026-05-15 14:30', action: '定时平仓 - 腾讯控股 100股 @388.20', status: '已执行' },
+                    { time: '2026-05-15 11:20', action: '价格条件单 - 阿里巴巴 200股 @85.00', status: '待触发' },
+                    { time: '2026-05-14 16:00', action: '时间平仓 - 美团 50股 @130.00', status: '已取消' },
                   ].map((log, i) => (
                     <div key={i} className="flex items-center justify-between py-2 border-b text-sm">
                       <div>

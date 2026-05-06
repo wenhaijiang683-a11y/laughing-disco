@@ -2,14 +2,14 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Shield, Clock } from 'lucide-react'
 
 const logs = [
-  { id: 1, admin: 'whxj', action: '审核通过实名认证', target: 'U10002', time: '2025-01-15 14:30', module: '实名审核' },
-  { id: 2, admin: 'whxj', action: '修改腾讯控股行情价格 380→388.20', target: '00700', time: '2025-01-15 14:25', module: '行情控盘' },
-  { id: 3, admin: 'whxj', action: '强制平仓用户U10001腾讯控股持仓', target: 'U10001', time: '2025-01-15 14:20', module: '盈亏控制' },
-  { id: 4, admin: 'whxj', action: '审核通过充值订单 R20250114001', target: 'U10001', time: '2025-01-15 14:15', module: '充值审核' },
-  { id: 5, admin: 'whxj', action: '强制下线用户U10002', target: 'U10002', time: '2025-01-15 14:10', module: '用户管理' },
-  { id: 6, admin: 'whxj', action: '修改系统主题设置为深色模式', target: '-', time: '2025-01-15 14:05', module: '系统设置' },
-  { id: 7, admin: 'whxj', action: '发布资讯：恒指收涨1.19%', target: '-', time: '2025-01-15 14:00', module: '资讯管理' },
-  { id: 8, admin: 'whxj', action: '关闭充值功能', target: '-', time: '2025-01-15 13:55', module: '系统设置' },
+  { id: 1, admin: 'whxj', action: '审核通过实名认证', target: 'U10002', time: '2026-05-15 14:30', module: '实名审核' },
+  { id: 2, admin: 'whxj', action: '修改腾讯控股行情价格 380→388.20', target: '00700', time: '2026-05-15 14:25', module: '行情控盘' },
+  { id: 3, admin: 'whxj', action: '强制平仓用户U10001腾讯控股持仓', target: 'U10001', time: '2026-05-15 14:20', module: '盈亏控制' },
+  { id: 4, admin: 'whxj', action: '审核通过充值订单 R20260506001', target: 'U10001', time: '2026-05-15 14:15', module: '充值审核' },
+  { id: 5, admin: 'whxj', action: '强制下线用户U10002', target: 'U10002', time: '2026-05-15 14:10', module: '用户管理' },
+  { id: 6, admin: 'whxj', action: '修改系统主题设置为深色模式', target: '-', time: '2026-05-15 14:05', module: '系统设置' },
+  { id: 7, admin: 'whxj', action: '发布资讯：恒指收涨1.19%', target: '-', time: '2026-05-15 14:00', module: '资讯管理' },
+  { id: 8, admin: 'whxj', action: '关闭充值功能', target: '-', time: '2026-05-15 13:55', module: '系统设置' },
 ]
 
 export default function AdminLogs() {

@@ -158,7 +158,7 @@ export default function Splash() {
 
       {/* 底部版权 */}
       <p className="absolute bottom-3 text-white/15 text-[10px] tracking-wider">
-        &copy; 2025 香港交易所
+        &copy; 2026 香港交易所
       </p>
     </div>
   )
